@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MANGAVERSE — Enter the Shinobi Web</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@400;700;900&family=Permanent+Marker&family=Rock+Salt&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f0ead6;
+    --blood: #c0112b;
+    --crimson: #8b0000;
+    --ash: #2a2a2a;
+    --panel-border: #1a1a1a;
+    --white: #fafaf5;
+    --accent: #e8001a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Noto Sans JP', sans-serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor-dot {
+    position: fixed; width: 8px; height: 8px;
+    background: var(--blood); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s;
+  }
+  .cursor-ring {
+    position: fixed; width: 32px; height: 32px;
+    border: 2px solid var(--blood); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s, width 0.2s, height 0.2s;
+  }
+
+  /* ===================== NOISE TEXTURE OVERLAY ===================== */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.15;
+  }
+
+  /* ===================== MANGA PANEL BACKGROUND ===================== */
+  .manga-bg {
+    position: fixed; inset: 0; z-index: -1;
+    background: var(--ink);
+    overflow: hidden;
+  }
+  .manga-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 119px, rgba(255,255,255,0.03) 120px),
+      repeating-linear-gradient(90deg, transparent, transparent 119px, rgba(255,255,255,0.03) 120px);
+  }
+
+  /* Speed lines radial */
+  .speed-lines {
+    position: fixed; inset: 0; z-index: -1; opacity: 0.07;
+    background: conic-gradient(
+      from 0deg at 50% 50%,
+      transparent 0deg, rgba(200,0,30,0.8) 0.5deg,
+      transparent 1deg, rgba(200,0,30,0.8) 1.5deg,
+      transparent 2deg, rgba(200,0,30,0.8) 2.5deg,
+      transparent 3deg, rgba(200,0,30,0.8) 3.5deg,
+      transparent 4deg, rgba(200,0,30,0.8) 4.5deg,
+      transparent 5deg, rgba(200,0,30,0.8) 5.5deg,
+      transparent 6deg, rgba(200,0,30,0.8) 6.5deg,
+      transparent 7deg, rgba(200,0,30,0.8) 7.5deg,
+      transparent 8deg, rgba(200,0,30,0.8) 8.5deg,
+      transparent 9deg, rgba(200,0,30,0.8) 9.5deg,
+      transparent 10deg, rgba(200,0,30,0.8) 10.5deg,
+      transparent 11deg, rgba(200,0,30,0.8) 11.5deg,
+      transparent 12deg, rgba(200,0,30,0.8) 12.5deg,
+      transparent 13deg, rgba(200,0,30,0.8) 13.5deg,
+      transparent 14deg, rgba(200,0,30,0.8) 14.5deg,
+      transparent 15deg, rgba(200,0,30,0.8) 15.5deg,
+      transparent 16deg, rgba(200,0,30,0.8) 16.5deg,
+      transparent 17deg, rgba(200,0,30,0.8) 17.5deg,
+      transparent 18deg, rgba(200,0,30,0.8) 18.5deg,
+      transparent 19deg
+    );
+  }
+
+  /* ===================== NAV ===================== */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px;
+    height: 72px;
+    background: rgba(8,8,8,0.92);
+    border-bottom: 2px solid var(--blood);
+    backdrop-filter: blur(8px);
+  }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .logo-symbol {
+    width: 44px; height: 44px;
+    position: relative;
+  }
+
+  .logo-symbol svg { width: 100%; height: 100%; }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--white);
+    text-shadow: 2px 2px 0 var(--blood), 4px 4px 0 rgba(192,17,43,0.3);
+    position: relative;
+  }
+  .logo-text span { color: var(--blood); }
+
+  .nav-links {
+    display: flex; gap: 40px; list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px; letter-spacing: 3px;
+    color: var(--paper); text-decoration: none;
+    position: relative; padding-bottom: 4px;
+    transition: color 0.2s;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 0; height: 2px; background: var(--blood);
+    transition: width 0.3s cubic-bezier(0.77,0,0.18,1);
+  }
+  .nav-links a:hover { color: var(--blood); }
+  .nav-links a:hover::after { width: 100%; }
+
+  /* ===================== HERO ===================== */
+  #hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    padding-top: 72px;
+  }
+
+  .hero-panels {
+    position: absolute; inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.5fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 3px;
+    opacity: 0.12;
+  }
+  .hero-panel {
+    background: var(--paper);
+    border: 1px solid rgba(255,255,255,0.1);
+    position: relative; overflow: hidden;
+  }
+  .hero-panel::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(192,17,43,0.3) 100%);
+  }
+
+  .hero-content {
+    position: relative; z-index: 10;
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Rock Salt', cursive;
+    font-size: 11px; letter-spacing: 8px;
+    color: var(--blood);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: slideDown 0.8s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 14vw, 180px);
+    line-height: 0.88;
+    letter-spacing: -2px;
+    position: relative;
+    opacity: 0;
+    animation: slamIn 0.6s 0.6s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+
+  .hero-title .line1 {
+    display: block;
+    color: var(--white);
+    text-shadow: 6px 6px 0 var(--blood), -2px -2px 0 rgba(192,17,43,0.4);
+    -webkit-text-stroke: 1px rgba(255,255,255,0.1);
+  }
+  .hero-title .line2 {
+    display: block;
+    color: var(--blood);
+    text-shadow: 4px 4px 0 var(--ink), 8px 8px 0 rgba(0,0,0,0.5);
+    -webkit-text-stroke: 2px var(--crimson);
+  }
+  .hero-title .line3 {
+    display: block;
+    color: var(--paper);
+    font-size: 0.55em;
+    letter-spacing: 12px;
+    -webkit-text-stroke: 1px rgba(200,200,180,0.4);
+    text-shadow: 2px 2px 0 var(--blood);
+  }
+
+  /* INK SPLASH decorations */
+  .ink-splash {
+    position: absolute;
+    pointer-events: none;
+  }
+  .ink-splash svg { width: 100%; height: 100%; }
+
+  .splash-1 {
+    width: 420px; height: 420px;
+    top: 5%; left: -80px;
+    opacity: 0.18;
+    animation: floatSlow 8s ease-in-out infinite;
+  }
+  .splash-2 {
+    width: 320px; height: 320px;
+    bottom: 10%; right: -40px;
+    opacity: 0.22;
+    animation: floatSlow 10s 2s ease-in-out infinite reverse;
+  }
+  .splash-3 {
+    width: 200px; height: 200px;
+    top: 20%; right: 10%;
+    opacity: 0.12;
+    animation: floatSlow 7s 1s ease-in-out infinite;
+  }
+
+  .hero-subtitle {
+    font-size: 14px; letter-spacing: 5px;
+    color: rgba(240,234,214,0.5);
+    margin-top: 24px; margin-bottom: 48px;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: 0;
+    animation: slideUp 0.8s 1.1s forwards;
+  }
+
+  .hero-cta {
+    display: flex; gap: 20px;
+    opacity: 0;
+    animation: slideUp 0.8s 1.3s forwards;
+  }
+
+  .btn-primary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 4px;
+    padding: 16px 48px;
+    background: var(--blood);
+    color: var(--white);
+    border: none; cursor: pointer;
+    position: relative; overflow: hidden;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--crimson);
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.77,0,0.18,1);
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(192,17,43,0.5); }
+  .btn-primary:hover::before { transform: translateX(0); }
+  .btn-primary span { position: relative; z-index: 1; }
+
+  .btn-secondary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 4px;
+    padding: 14px 48px;
+    background: transparent;
+    color: var(--paper);
+    border: 2px solid rgba(240,234,214,0.3);
+    cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all 0.3s;
+  }
+  .btn-secondary:hover {
+    border-color: var(--blood);
+    color: var(--blood);
+    box-shadow: inset 0 0 20px rgba(192,17,43,0.1);
+  }
+
+  /* SCROLL INDICATOR */
+  .scroll-indicator {
+    position: absolute; bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px; opacity: 0.5;
+    animation: bounce 2s infinite;
+  }
+  .scroll-indicator span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px; letter-spacing: 4px; color: var(--blood);
+  }
+  .scroll-bar {
+    width: 2px; height: 40px;
+    background: linear-gradient(to bottom, var(--blood), transparent);
+  }
+
+  /* ===================== SECTION INTRO TRANSITION ===================== */
+  .section-intro {
+    position: relative; overflow: hidden;
+    padding: 0;
+  }
+
+  .chapter-reveal {
+    position: relative;
+    padding: 40px 0 20px;
+    display: flex; align-items: center; gap: 24px;
+  }
+
+  .chapter-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(192,17,43,0.3);
+    user-select: none;
+    min-width: 140px;
+    text-align: center;
+  }
+
+  .chapter-meta {
+    border-left: 3px solid var(--blood);
+    padding-left: 24px;
+  }
+  .chapter-label {
+    font-family: 'Rock Salt', cursive;
+    font-size: 10px; letter-spacing: 6px;
+    color: var(--blood); margin-bottom: 8px;
+  }
+  .chapter-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1;
+    letter-spacing: 3px;
+    color: var(--white);
+    text-shadow: 3px 3px 0 var(--blood);
+  }
+
+  /* ===================== SECTION: FEATURED ===================== */
+  #featured {
+    padding: 80px 48px 120px;
+    position: relative;
+  }
+
+  .manga-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: auto;
+    gap: 4px;
+    margin-top: 60px;
+  }
+
+  .manga-card {
+    position: relative; overflow: hidden;
+    cursor: pointer;
+    background: var(--ash);
+    border: 2px solid rgba(255,255,255,0.05);
+  }
+
+  .manga-card:first-child {
+    grid-row: span 2;
+  }
+
+  .manga-card-inner {
+    aspect-ratio: 3/4;
+    position: relative; overflow: hidden;
+    background: var(--ash);
+  }
+  .manga-card:first-child .manga-card-inner {
+    aspect-ratio: 2/3;
+    height: 100%;
+  }
+
+  .card-bg {
+    position: absolute; inset: 0;
+    transition: transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+
+  .manga-card:hover .card-bg { transform: scale(1.08); }
+
+  /* Manga halftone pattern for card backgrounds */
+  .card-bg-1 {
+    background:
+      radial-gradient(circle at 30% 70%, rgba(192,17,43,0.6) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(100,0,20,0.8) 0%, transparent 40%),
+      linear-gradient(160deg, #1a1a1a 0%, #0d0d0d 100%);
+  }
+  .card-bg-2 {
+    background:
+      radial-gradient(circle at 60% 40%, rgba(192,17,43,0.4) 0%, transparent 60%),
+      linear-gradient(200deg, #2a2a2a 0%, #0a0a0a 100%);
+  }
+  .card-bg-3 {
+    background:
+      radial-gradient(circle at 40% 60%, rgba(139,0,0,0.5) 0%, transparent 50%),
+      linear-gradient(45deg, #1a1a1a 0%, #111 100%);
+  }
+  .card-bg-4 {
+    background:
+      radial-gradient(circle at 70% 30%, rgba(192,17,43,0.35) 0%, transparent 55%),
+      linear-gradient(180deg, #222 0%, #0a0a0a 100%);
+  }
+  .card-bg-5 {
+    background:
+      radial-gradient(circle at 20% 80%, rgba(192,17,43,0.5) 0%, transparent 50%),
+      linear-gradient(120deg, #1e1e1e 0%, #0d0d0d 100%);
+  }
+
+  /* Fake manga panel lines inside cards */
+  .card-lines {
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(255,255,255,0.02) 3px);
+    opacity: 0.5;
+  }
+
+  /* Large kanji/text art in card */
+  .card-kanji {
+    position: absolute;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 900;
+    font-size: 180px;
+    line-height: 1;
+    color: rgba(255,255,255,0.03);
+    right: -20px; top: 10px;
+    user-select: none;
+    letter-spacing: -10px;
+  }
+
+  .card-content {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 24px 20px 20px;
+    background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 100%);
+    transform: translateY(10px);
+    transition: transform 0.4s;
+  }
+  .manga-card:hover .card-content { transform: translateY(0); }
+
+  .card-badge {
+    display: inline-block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 10px; letter-spacing: 3px;
+    color: var(--blood);
+    border: 1px solid var(--blood);
+    padding: 2px 8px; margin-bottom: 8px;
+    clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+  }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; letter-spacing: 2px;
+    color: var(--white); line-height: 1.1;
+    text-shadow: 2px 2px 0 var(--blood);
+  }
+  .card-genre {
+    font-size: 11px; letter-spacing: 3px;
+    color: rgba(240,234,214,0.5);
+    text-transform: uppercase; margin-top: 4px;
+  }
+
+  /* Hover corner fold */
+  .card-fold {
+    position: absolute; top: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 0 0 0;
+    border-color: transparent transparent var(--blood) transparent;
+    transition: border-width 0.3s;
+  }
+  .manga-card:hover .card-fold {
+    border-width: 0 36px 36px 0;
+    border-color: transparent var(--ink) transparent transparent;
+    box-shadow: -4px 4px 8px rgba(0,0,0,0.4);
+  }
+
+  /* ===================== SECTION: TRENDING ===================== */
+  #trending {
+    padding: 80px 48px 120px;
+    background: linear-gradient(180deg, transparent 0%, rgba(192,17,43,0.04) 50%, transparent 100%);
+    position: relative;
+  }
+
+  #trending::before {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 0;
+    height: 3px;
+    background: linear-gradient(to right, transparent, var(--blood), transparent);
+  }
+
+  .trending-list {
+    margin-top: 60px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+
+  .trending-item {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    border: 1px solid rgba(255,255,255,0.04);
+    background: rgba(255,255,255,0.02);
+    cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .trending-item::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: var(--blood);
+    transition: width 0.4s cubic-bezier(0.77,0,0.18,1);
+    opacity: 0.15;
+  }
+  .trending-item:hover { background: rgba(192,17,43,0.06); }
+  .trending-item:hover::before { width: 100%; }
+
+  .trend-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px; letter-spacing: -2px;
+    color: rgba(240,234,214,0.08);
+    text-align: center; padding: 20px 0;
+    -webkit-text-stroke: 1px rgba(192,17,43,0.2);
+  }
+
+  .trend-info {
+    padding: 20px 24px;
+    border-left: 1px solid rgba(255,255,255,0.04);
+    position: relative; z-index: 1;
+  }
+
+  .trend-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 2px;
+    color: var(--white);
+  }
+  .trend-sub {
+    font-size: 11px; letter-spacing: 3px;
+    color: rgba(240,234,214,0.4);
+    text-transform: uppercase; margin-top: 3px;
+  }
+
+  .trend-stats {
+    padding: 20px 32px;
+    text-align: right;
+    position: relative; z-index: 1;
+  }
+  .trend-score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; color: var(--blood);
+    letter-spacing: 1px;
+  }
+  .trend-label {
+    font-size: 10px; letter-spacing: 3px;
+    color: rgba(240,234,214,0.3);
+    text-transform: uppercase;
+  }
+
+  /* ===================== SECTION: GENRES ===================== */
+  #genres {
+    padding: 80px 48px 120px;
+    position: relative;
+  }
+
+  .genre-wheel {
+    margin-top: 60px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+  }
+
+  .genre-tile {
+    position: relative; overflow: hidden;
+    padding: 48px 32px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    cursor: pointer;
+    transition: all 0.4s;
+    group: true;
+  }
+
+  .genre-tile::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(192,17,43,0.0) 0%, rgba(192,17,43,0.15) 100%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .genre-tile:hover::before { opacity: 1; }
+  .genre-tile:hover { border-color: rgba(192,17,43,0.4); transform: translateY(-4px); }
+
+  .genre-icon {
+    font-size: 48px; margin-bottom: 20px;
+    display: block;
+    transition: transform 0.4s;
+  }
+  .genre-tile:hover .genre-icon { transform: scale(1.2) rotate(-5deg); }
+
+  .genre-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; letter-spacing: 3px;
+    color: var(--white);
+    position: relative; z-index: 1;
+  }
+  .genre-count {
+    font-size: 11px; letter-spacing: 3px;
+    color: rgba(240,234,214,0.35);
+    text-transform: uppercase;
+    margin-top: 6px;
+    position: relative; z-index: 1;
+  }
+
+  .genre-accent {
+    position: absolute; bottom: 0; left: 0;
+    height: 3px; width: 0;
+    background: var(--blood);
+    transition: width 0.4s cubic-bezier(0.77,0,0.18,1);
+  }
+  .genre-tile:hover .genre-accent { width: 100%; }
+
+  /* ===================== SECTION: COMMUNITY ===================== */
+  #community {
+    padding: 80px 48px 120px;
+    position: relative;
+    background: rgba(192,17,43,0.02);
+  }
+
+  #community::before {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 0;
+    height: 3px;
+    background: linear-gradient(to right, transparent, var(--blood), transparent);
+  }
+
+  .community-grid {
+    margin-top: 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .community-card {
+    padding: 48px 40px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    position: relative; overflow: hidden;
+    cursor: pointer;
+    transition: all 0.4s;
+  }
+  .community-card:hover {
+    background: rgba(192,17,43,0.05);
+    border-color: rgba(192,17,43,0.3);
+  }
+
+  .cc-icon {
+    font-size: 36px; margin-bottom: 20px;
+    display: block;
+  }
+
+  .cc-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; letter-spacing: 3px;
+    color: var(--white);
+    text-shadow: 2px 2px 0 rgba(192,17,43,0.4);
+    margin-bottom: 12px;
+  }
+
+  .cc-desc {
+    font-size: 13px; line-height: 1.7;
+    color: rgba(240,234,214,0.5);
+    max-width: 320px;
+  }
+
+  .cc-cta {
+    margin-top: 32px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px; letter-spacing: 5px;
+    color: var(--blood);
+    display: flex; align-items: center; gap: 12px;
+    transition: gap 0.3s;
+  }
+  .community-card:hover .cc-cta { gap: 20px; }
+  .cc-cta::after {
+    content: '→';
+    font-size: 18px;
+  }
+
+  .cc-bg-num {
+    position: absolute; right: -20px; bottom: -40px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 220px; line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255,255,255,0.03);
+    user-select: none;
+  }
+
+  /* ===================== FOOTER ===================== */
+  footer {
+    padding: 80px 48px 40px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+  }
+
+  footer::before {
+    content: '';
+    position: absolute; left: 48px; right: 48px; top: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--blood), transparent);
+  }
+
+  .footer-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 64px;
+  }
+
+  .footer-brand .logo-text { font-size: 36px; }
+
+  .footer-tagline {
+    font-size: 12px; letter-spacing: 4px;
+    color: rgba(240,234,214,0.3);
+    text-transform: uppercase;
+    margin-top: 12px;
+    font-family: 'Rock Salt', cursive;
+  }
+
+  .footer-links-group { display: flex; gap: 80px; }
+
+  .footer-col h4 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px; letter-spacing: 4px;
+    color: var(--blood); margin-bottom: 20px;
+  }
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .footer-col a {
+    font-size: 13px; color: rgba(240,234,214,0.4);
+    text-decoration: none; letter-spacing: 2px;
+    transition: color 0.2s;
+  }
+  .footer-col a:hover { color: var(--paper); }
+
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 40px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .footer-copy {
+    font-size: 11px; letter-spacing: 3px;
+    color: rgba(240,234,214,0.2);
+  }
+
+  .footer-jp {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 11px; color: rgba(192,17,43,0.4);
+    letter-spacing: 4px;
+  }
+
+  /* ===================== SECTION TRANSITION ANIMATIONS ===================== */
+  /* Character intro style reveal */
+  .reveal-section {
+    opacity: 0;
+    transform: translateY(60px);
+    transition: opacity 0.8s cubic-bezier(0.25,0.46,0.45,0.94),
+                transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .reveal-section.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Panel wipe transition */
+  .panel-wipe {
+    position: relative;
+  }
+  .panel-wipe::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--blood);
+    transform: scaleX(1);
+    transform-origin: right;
+    transition: transform 0.6s cubic-bezier(0.77,0,0.18,1);
+    z-index: 10;
+  }
+  .panel-wipe.wiped::before {
+    transform: scaleX(0);
+  }
+
+  /* Speed line burst on section entry */
+  .speed-burst {
+    position: absolute;
+    width: 300px; height: 300px;
+    pointer-events: none;
+    opacity: 0;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg, rgba(192,17,43,0.4) 2deg,
+      transparent 4deg, rgba(192,17,43,0.3) 6deg,
+      transparent 8deg
+    );
+    border-radius: 50%;
+    transition: opacity 0.3s;
+  }
+
+  /* ===================== MANGA PANEL DIVIDER ===================== */
+  .panel-divider {
+    display: grid;
+    grid-template-columns: 1fr 3px 1fr 3px 2fr;
+    gap: 0;
+    height: 80px;
+    overflow: hidden;
+    margin: 0;
+  }
+  .pd-cell {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+  .pd-cell.red { background: rgba(192,17,43,0.15); }
+  .pd-cell.dark { background: rgba(0,0,0,0.5); }
+  .pd-divider-bar { background: var(--blood); }
+
+  /* ===================== KEYFRAMES ===================== */
+  @keyframes slamIn {
+    from { opacity: 0; transform: scale(1.3) skewX(-5deg); filter: blur(10px); }
+    to { opacity: 1; transform: scale(1) skewX(0deg); filter: blur(0); }
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(8px); }
+  }
+  @keyframes rotateSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes bloodDrip {
+    from { transform: scaleY(0); transform-origin: top; }
+    to { transform: scaleY(1); transform-origin: top; }
+  }
+
+  /* Staggered card animations */
+  .stagger-child {
+    opacity: 0;
+    transform: translateY(40px) scaleY(0.9);
+    transition: opacity 0.6s, transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .stagger-child.visible {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+
+  /* SPLASH BLOOD DECORATIVE */
+  .blood-drip {
+    width: 3px;
+    background: var(--blood);
+    position: absolute;
+    top: 0;
+    transform-origin: top;
+    animation: bloodDrip 0.8s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+    border-radius: 0 0 3px 3px;
+  }
+
+  /* ===================== RESPONSIVE ===================== */
+  @media (max-width: 900px) {
+    nav { padding: 0 24px; }
+    .nav-links { display: none; }
+    #featured, #trending, #genres, #community { padding: 60px 24px 80px; }
+    .manga-grid { grid-template-columns: 1fr 1fr; }
+    .manga-card:first-child { grid-column: span 2; }
+    .genre-wheel { grid-template-columns: 1fr 1fr; }
+    .community-grid { grid-template-columns: 1fr; }
+    .footer-top { flex-direction: column; gap: 48px; }
+    .footer-links-group { flex-wrap: wrap; gap: 40px; }
+  }
+
+  /* ===================== LOADING SCREEN ===================== */
+  #loader {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    transition: opacity 0.8s, visibility 0.8s;
+  }
+  #loader.gone { opacity: 0; visibility: hidden; }
+
+  .loader-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px; letter-spacing: 8px;
+    color: var(--white);
+    text-shadow: 4px 4px 0 var(--blood);
+    animation: loaderPulse 0.8s ease-in-out infinite alternate;
+  }
+  .loader-bar {
+    margin-top: 32px;
+    width: 200px; height: 2px;
+    background: rgba(255,255,255,0.1);
+    position: relative; overflow: hidden;
+  }
+  .loader-bar::after {
+    content: '';
+    position: absolute; left: -60%; top: 0;
+    width: 60%; height: 100%;
+    background: var(--blood);
+    animation: loaderSlide 1s linear infinite;
+  }
+  .loader-text {
+    margin-top: 16px;
+    font-family: 'Rock Salt', cursive;
+    font-size: 10px; letter-spacing: 6px;
+    color: rgba(240,234,214,0.3);
+  }
+
+  @keyframes loaderPulse {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+  }
+  @keyframes loaderSlide {
+    from { left: -60%; }
+    to { left: 120%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- LOADING SCREEN -->
+<div id="loader">
+  <div class="loader-logo">MANGAVERSE</div>
+  <div class="loader-bar"></div>
+  <div class="loader-text">LOADING THE VERSE...</div>
+</div>
+
+<!-- MANGA BG -->
+<div class="manga-bg"></div>
+<div class="speed-lines"></div>
+
+<!-- INK SPLASHES -->
+<div class="ink-splash splash-1">
+  <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+    <path d="M200,50 C250,20 330,80 350,150 C380,250 320,350 220,370 C120,390 40,310 30,210 C20,110 80,30 200,50Z" fill="#c0112b"/>
+    <circle cx="300" cy="80" r="25" fill="#c0112b"/>
+    <circle cx="340" cy="130" r="12" fill="#c0112b"/>
+    <circle cx="60" cy="280" r="18" fill="#c0112b"/>
+    <path d="M280,340 L300,380 L260,370Z" fill="#c0112b"/>
+    <circle cx="120" cy="60" r="8" fill="#c0112b"/>
+  </svg>
+</div>
+<div class="ink-splash splash-2">
+  <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+    <path d="M150,40 C200,10 270,70 280,140 C295,220 240,290 160,285 C80,280 20,220 30,140 C40,60 100,70 150,40Z" fill="#c0112b"/>
+    <circle cx="240" cy="60" r="20" fill="#c0112b"/>
+    <circle cx="50" cy="200" r="15" fill="#c0112b"/>
+    <path d="M200,260 L220,290 L180,280Z" fill="#c0112b"/>
+  </svg>
+</div>
+<div class="ink-splash splash-3">
+  <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <path d="M100,20 C140,10 180,50 185,100 C190,150 155,190 100,188 C45,186 10,150 12,100 C14,50 60,30 100,20Z" fill="#c0112b"/>
+    <circle cx="160" cy="40" r="14" fill="#c0112b"/>
+    <circle cx="30" cy="150" r="10" fill="#c0112b"/>
+  </svg>
+</div>
+
+<!-- ===================== NAV ===================== -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-symbol">
+      <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="40" height="40" fill="none" stroke="#c0112b" stroke-width="2"/>
+        <rect x="6" y="6" width="32" height="32" fill="none" stroke="#c0112b" stroke-width="0.5" opacity="0.4"/>
+        <text x="22" y="30" text-anchor="middle" font-family="Noto Sans JP" font-size="22" font-weight="900" fill="#c0112b">漫</text>
+        <line x1="2" y1="2" x2="10" y2="10" stroke="#c0112b" stroke-width="1" opacity="0.5"/>
+        <line x1="42" y1="2" x2="34" y2="10" stroke="#c0112b" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>
+    <div class="logo-text">MANGA<span>VERSE</span></div>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#featured">SERIES</a></li>
+    <li><a href="#trending">TRENDING</a></li>
+    <li><a href="#genres">GENRES</a></li>
+    <li><a href="#community">DOJO</a></li>
+  </ul>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section id="hero">
+  <div class="hero-panels">
+    <div class="hero-panel"></div><div class="hero-panel"></div>
+    <div class="hero-panel"></div><div class="hero-panel"></div>
+    <div class="hero-panel"></div><div class="hero-panel"></div>
+    <div class="hero-panel"></div><div class="hero-panel"></div>
+    <div class="hero-panel"></div><div class="hero-panel"></div>
+    <div class="hero-panel"></div><div class="hero-panel"></div>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">— YOUR UNIVERSE AWAITS —</div>
+    <h1 class="hero-title">
+      <span class="line1">ENTER</span>
+      <span class="line2">THE</span>
+      <span class="line3">MANGAVERSE</span>
+    </h1>
+    <p class="hero-subtitle">Manga • Anime • Legend • Culture</p>
+    <div class="hero-cta">
+      <button class="btn-primary"><span>EXPLORE NOW</span></button>
+      <button class="btn-secondary">READ LATEST</button>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>SCROLL</span>
+    <div class="scroll-bar"></div>
+  </div>
+</section>
+
+<!-- PANEL DIVIDER -->
+<div class="panel-divider">
+  <div class="pd-cell"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell dark"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell red"></div>
+</div>
+
+<!-- ===================== FEATURED ===================== -->
+<section id="featured" class="reveal-section">
+  <div class="chapter-reveal">
+    <div class="chapter-num">01</div>
+    <div class="chapter-meta">
+      <div class="chapter-label">CHAPTER ONE</div>
+      <div class="chapter-title">FEATURED SERIES</div>
+    </div>
+  </div>
+
+  <div class="manga-grid">
+    <div class="manga-card panel-wipe stagger-child">
+      <div class="manga-card-inner">
+        <div class="card-bg card-bg-1"></div>
+        <div class="card-lines"></div>
+        <div class="card-kanji">忍</div>
+        <!-- Manga panel art inside card -->
+        <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.15" viewBox="0 0 300 500" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" y1="250" x2="300" y2="250" stroke="white" stroke-width="0.5"/>
+          <line x1="150" y1="0" x2="150" y2="500" stroke="white" stroke-width="0.5"/>
+          <circle cx="150" cy="250" r="80" fill="none" stroke="white" stroke-width="0.5"/>
+          <path d="M50,100 L250,400 M250,100 L50,400" stroke="white" stroke-width="0.5"/>
+        </svg>
+        <div class="card-content">
+          <span class="card-badge">SHONEN</span>
+          <div class="card-title">SHADOW OF THE VOID</div>
+          <div class="card-genre">Action • Fantasy • Supernatural</div>
+        </div>
+      </div>
+      <div class="card-fold"></div>
+    </div>
+    <div class="manga-card panel-wipe stagger-child">
+      <div class="manga-card-inner">
+        <div class="card-bg card-bg-2"></div>
+        <div class="card-lines"></div>
+        <div class="card-kanji">魂</div>
+        <div class="card-content">
+          <span class="card-badge">SEINEN</span>
+          <div class="card-title">BLADE OATH</div>
+          <div class="card-genre">Dark • Samurai</div>
+        </div>
+      </div>
+      <div class="card-fold"></div>
+    </div>
+    <div class="manga-card panel-wipe stagger-child">
+      <div class="manga-card-inner">
+        <div class="card-bg card-bg-3"></div>
+        <div class="card-lines"></div>
+        <div class="card-kanji">炎</div>
+        <div class="card-content">
+          <span class="card-badge">SHOJO</span>
+          <div class="card-title">CRIMSON SKY</div>
+          <div class="card-genre">Romance • Drama</div>
+        </div>
+      </div>
+      <div class="card-fold"></div>
+    </div>
+    <div class="manga-card panel-wipe stagger-child">
+      <div class="manga-card-inner">
+        <div class="card-bg card-bg-4"></div>
+        <div class="card-lines"></div>
+        <div class="card-kanji">龍</div>
+        <div class="card-content">
+          <span class="card-badge">ISEKAI</span>
+          <div class="card-title">DRAGON REALM</div>
+          <div class="card-genre">Fantasy • Adventure</div>
+        </div>
+      </div>
+      <div class="card-fold"></div>
+    </div>
+    <div class="manga-card panel-wipe stagger-child">
+      <div class="manga-card-inner">
+        <div class="card-bg card-bg-5"></div>
+        <div class="card-lines"></div>
+        <div class="card-kanji">死</div>
+        <div class="card-content">
+          <span class="card-badge">HORROR</span>
+          <div class="card-title">DEAD SIGNAL</div>
+          <div class="card-genre">Horror • Psychological</div>
+        </div>
+      </div>
+      <div class="card-fold"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PANEL DIVIDER -->
+<div class="panel-divider" style="grid-template-columns: 2fr 3px 1fr 3px 1fr;">
+  <div class="pd-cell dark"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell red"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell"></div>
+</div>
+
+<!-- ===================== TRENDING ===================== -->
+<section id="trending" class="reveal-section">
+  <div class="chapter-reveal">
+    <div class="chapter-num">02</div>
+    <div class="chapter-meta">
+      <div class="chapter-label">CHAPTER TWO</div>
+      <div class="chapter-title">RISING POWER LEVELS</div>
+    </div>
+  </div>
+
+  <div class="trending-list">
+    <div class="trending-item stagger-child">
+      <div class="trend-rank">01</div>
+      <div class="trend-info">
+        <div class="trend-title">DEMON SLAYER: INFINITY ARC</div>
+        <div class="trend-sub">Kimetsu no Yaiba • Ufotable Animation</div>
+      </div>
+      <div class="trend-stats">
+        <div class="trend-score">9.8</div>
+        <div class="trend-label">POWER LEVEL</div>
+      </div>
+    </div>
+    <div class="trending-item stagger-child">
+      <div class="trend-rank">02</div>
+      <div class="trend-info">
+        <div class="trend-title">JUJUTSU KAISEN: CULLING GAME</div>
+        <div class="trend-sub">Akutami Gege • MAPPA Studio</div>
+      </div>
+      <div class="trend-stats">
+        <div class="trend-score">9.6</div>
+        <div class="trend-label">POWER LEVEL</div>
+      </div>
+    </div>
+    <div class="trending-item stagger-child">
+      <div class="trend-rank">03</div>
+      <div class="trend-info">
+        <div class="trend-title">ONE PIECE: EGGHEAD ISLAND</div>
+        <div class="trend-sub">Eiichiro Oda • Toei Animation</div>
+      </div>
+      <div class="trend-stats">
+        <div class="trend-score">9.5</div>
+        <div class="trend-label">POWER LEVEL</div>
+      </div>
+    </div>
+    <div class="trending-item stagger-child">
+      <div class="trend-rank">04</div>
+      <div class="trend-info">
+        <div class="trend-title">CHAINSAW MAN: PART II</div>
+        <div class="trend-sub">Tatsuki Fujimoto • MAPPA Studio</div>
+      </div>
+      <div class="trend-stats">
+        <div class="trend-score">9.3</div>
+        <div class="trend-label">POWER LEVEL</div>
+      </div>
+    </div>
+    <div class="trending-item stagger-child">
+      <div class="trend-rank">05</div>
+      <div class="trend-info">
+        <div class="trend-title">BLUE LOCK: WORLD CHAMPIONSHIP</div>
+        <div class="trend-sub">Muneyuki Kaneshiro • 8bit Studio</div>
+      </div>
+      <div class="trend-stats">
+        <div class="trend-score">9.1</div>
+        <div class="trend-label">POWER LEVEL</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PANEL DIVIDER -->
+<div class="panel-divider" style="grid-template-columns: 1fr 3px 2fr 3px 1fr;">
+  <div class="pd-cell red"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell dark"></div>
+</div>
+
+<!-- ===================== GENRES ===================== -->
+<section id="genres" class="reveal-section">
+  <div class="chapter-reveal">
+    <div class="chapter-num">03</div>
+    <div class="chapter-meta">
+      <div class="chapter-label">CHAPTER THREE</div>
+      <div class="chapter-title">CHOOSE YOUR PATH</div>
+    </div>
+  </div>
+
+  <div class="genre-wheel">
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">⚔️</span>
+      <div class="genre-name">SHONEN</div>
+      <div class="genre-count">2,450 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">🌸</span>
+      <div class="genre-name">SHOJO</div>
+      <div class="genre-count">1,830 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">🔪</span>
+      <div class="genre-name">SEINEN</div>
+      <div class="genre-count">1,200 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">🌀</span>
+      <div class="genre-name">ISEKAI</div>
+      <div class="genre-count">980 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">👁️</span>
+      <div class="genre-name">HORROR</div>
+      <div class="genre-count">640 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">🧠</span>
+      <div class="genre-name">PSYCHOLOGICAL</div>
+      <div class="genre-count">520 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">🤖</span>
+      <div class="genre-name">MECHA</div>
+      <div class="genre-count">410 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+    <div class="genre-tile stagger-child">
+      <span class="genre-icon">🃏</span>
+      <div class="genre-name">JOSEI</div>
+      <div class="genre-count">380 TITLES</div>
+      <div class="genre-accent"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PANEL DIVIDER -->
+<div class="panel-divider">
+  <div class="pd-cell dark"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell red"></div>
+  <div class="pd-divider-bar"></div>
+  <div class="pd-cell"></div>
+</div>
+
+<!-- ===================== COMMUNITY ===================== -->
+<section id="community" class="reveal-section">
+  <div class="chapter-reveal">
+    <div class="chapter-num">04</div>
+    <div class="chapter-meta">
+      <div class="chapter-label">CHAPTER FOUR</div>
+      <div class="chapter-title">JOIN THE DOJO</div>
+    </div>
+  </div>
+
+  <div class="community-grid">
+    <div class="community-card stagger-child">
+      <span class="cc-icon">📖</span>
+      <div class="cc-title">MANGA LIBRARY</div>
+      <p class="cc-desc">Access 50,000+ manga chapters spanning six decades of Japanese storytelling. From classic Osamu Tezuka to modern Gege Akutami.</p>
+      <div class="cc-cta">ENTER LIBRARY</div>
+      <div class="cc-bg-num">漫</div>
+    </div>
+    <div class="community-card stagger-child">
+      <span class="cc-icon">📺</span>
+      <div class="cc-title">ANIME VAULT</div>
+      <p class="cc-desc">Stream 5,000+ anime episodes, from the golden age OVAs to seasonal simulcasts. Your watchlist, rebuilt from zero.</p>
+      <div class="cc-cta">OPEN VAULT</div>
+      <div class="cc-bg-num">画</div>
+    </div>
+    <div class="community-card stagger-child">
+      <span class="cc-icon">⚔️</span>
+      <div class="cc-title">BATTLE FORUMS</div>
+      <p class="cc-desc">Debate power scaling. Who beats who in a death match? Settle once and for all which arc was the greatest. War never ends here.</p>
+      <div class="cc-cta">START BATTLE</div>
+      <div class="cc-bg-num">戦</div>
+    </div>
+    <div class="community-card stagger-child">
+      <span class="cc-icon">🎭</span>
+      <div class="cc-title">COSPLAY HUB</div>
+      <p class="cc-desc">Share your builds, discover tutorials, connect with craftspeople pushing the boundary between fiction and reality.</p>
+      <div class="cc-cta">SHOW YOUR CRAFT</div>
+      <div class="cc-bg-num">技</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="logo-text">MANGA<span style="color:var(--blood)">VERSE</span></div>
+      <div class="footer-tagline">WHERE LEGENDS ARE INKED</div>
+    </div>
+    <div class="footer-links-group">
+      <div class="footer-col">
+        <h4>EXPLORE</h4>
+        <ul>
+          <li><a href="#">New Releases</a></li>
+          <li><a href="#">Top Rated</a></li>
+          <li><a href="#">Classics</a></li>
+          <li><a href="#">Seasonal Anime</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>COMMUNITY</h4>
+        <ul>
+          <li><a href="#">Forums</a></li>
+          <li><a href="#">Events</a></li>
+          <li><a href="#">Cosplay</a></li>
+          <li><a href="#">Fan Art</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>STUDIO</h4>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a href="#">Merch</a></li>
+          <li><a href="#">Press</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2026 MANGAVERSE — ALL RIGHTS RESERVED</div>
+    <div class="footer-jp">漫画宇宙 · マンガバース · 万岁</div>
+  </div>
+</footer>
+
+<script>
+  // LOADING SCREEN
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('gone');
+    }, 1800);
+  });
+
+  // CUSTOM CURSOR
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  document.addEventListener('mousemove', (e) => {
+    dot.style.left = e.clientX + 'px';
+    dot.style.top = e.clientY + 'px';
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a, button, .manga-card, .trending-item, .genre-tile, .community-card').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.style.width = '50px';
+      ring.style.height = '50px';
+      ring.style.borderColor = '#c0112b';
+      dot.style.transform = 'translate(-50%,-50%) scale(2)';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '32px';
+      ring.style.height = '32px';
+      ring.style.borderColor = '#c0112b';
+      dot.style.transform = 'translate(-50%,-50%) scale(1)';
+    });
+  });
+
+  // INTERSECTION OBSERVER — section reveal (character intro style)
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.reveal-section').forEach(el => revealObserver.observe(el));
+
+  // STAGGER CHILDREN
+  const staggerObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const children = entry.target.querySelectorAll('.stagger-child');
+        children.forEach((child, i) => {
+          setTimeout(() => {
+            child.classList.add('visible');
+          }, i * 120);
+        });
+        // Panel wipe
+        entry.target.querySelectorAll('.panel-wipe').forEach((el, i) => {
+          setTimeout(() => {
+            el.classList.add('wiped');
+          }, i * 100 + 300);
+        });
+      }
+    });
+  }, { threshold: 0.05 });
+
+  document.querySelectorAll('#featured, #trending, #genres, #community').forEach(el => staggerObserver.observe(el));
+
+  // SPEED LINE BURST on section enter
+  const speedObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        createSpeedBurst(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('section').forEach(el => speedObserver.observe(el));
+
+  function createSpeedBurst(section) {
+    const burst = document.createElement('div');
+    burst.className = 'speed-burst';
+    burst.style.cssText = `
+      position:absolute; left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      width:600px; height:600px;
+      opacity:0; pointer-events:none;
+      z-index:0;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg, rgba(192,17,43,0.3) 2deg,
+        transparent 4deg, rgba(192,17,43,0.2) 6deg,
+        transparent 8deg
+      );
+      border-radius:50%;
+      animation: speedBurstAnim 0.8s ease-out forwards;
+    `;
+    if(!document.getElementById('speedStyle')) {
+      const s = document.createElement('style');
+      s.id = 'speedStyle';
+      s.textContent = `
+        @keyframes speedBurstAnim {
+          0% { opacity:0; transform:translate(-50%,-50%) scale(0.2); }
+          40% { opacity:0.6; }
+          100% { opacity:0; transform:translate(-50%,-50%) scale(2.5); }
+        }
+      `;
+      document.head.appendChild(s);
+    }
+    section.style.position = section.style.position || 'relative';
+    section.appendChild(burst);
+    setTimeout(() => burst.remove(), 900);
+  }
+
+  // Trending item hover blood lines
+  document.querySelectorAll('.trending-item').forEach(item => {
+    item.addEventListener('mouseenter', () => {
+      for(let i = 0; i < 3; i++) {
+        const drip = document.createElement('div');
+        drip.className = 'blood-drip';
+        drip.style.cssText = `
+          left: ${Math.random() * 100}%;
+          height: ${20 + Math.random() * 40}px;
+          opacity: ${0.3 + Math.random() * 0.4};
+          animation-delay: ${i * 0.1}s;
+        `;
+        item.appendChild(drip);
+        setTimeout(() => drip.remove(), 1000);
+      }
+    });
+  });
+
+  // Smooth nav active state
+  window.addEventListener('scroll', () => {
+    const sections = document.querySelectorAll('section[id]');
+    let current = '';
+    sections.forEach(section => {
+      const sectionTop = section.offsetTop - 100;
+      if (window.scrollY >= sectionTop) current = section.getAttribute('id');
+    });
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.style.color = a.getAttribute('href') === `#${current}` ? 'var(--blood)' : '';
+    });
+  });
+</script>
+</body>
+</html>
